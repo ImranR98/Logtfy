@@ -1,10 +1,12 @@
 #!/bin/bash
-# notify.js is tested against a local HTTPS ntfy stand-in: payload formatting,
-# priority/tag defaults, auth headers, and main -> fallback routing.
+# notify.js is tested against local HTTP and HTTPS ntfy stand-ins: payload
+# formatting, priority/tag defaults, auth headers, protocol selection, and
+# main -> fallback routing.
 
 start_ntfy_server() {
     NOTIFY_TMP="$(mktemp -d)"
     NOTIFY_PORT_FILE="$NOTIFY_TMP/port"
+    NOTIFY_HTTP_PORT_FILE="$NOTIFY_TMP/http-port"
     NOTIFY_REQUEST_LOG="$NOTIFY_TMP/requests.log"
     : > "$NOTIFY_REQUEST_LOG"
 
@@ -19,6 +21,7 @@ start_ntfy_server() {
         TLS_CERT="$NOTIFY_TMP/cert.pem" \
         REQUEST_LOG="$NOTIFY_REQUEST_LOG" \
         PORT_FILE="$NOTIFY_PORT_FILE" \
+        HTTP_PORT_FILE="$NOTIFY_HTTP_PORT_FILE" \
         node "$ROOT/tests/fixtures/fake-ntfy-server.js" &
     NOTIFY_SERVER_PID=$!
 
@@ -26,16 +29,18 @@ start_ntfy_server() {
 
     local _
     for _ in $(seq 1 100); do
-        if [ -s "$NOTIFY_PORT_FILE" ]; then
+        if [ -s "$NOTIFY_PORT_FILE" ] && [ -s "$NOTIFY_HTTP_PORT_FILE" ]; then
             break
         fi
         sleep 0.05
     done
-    if [ ! -s "$NOTIFY_PORT_FILE" ]; then
+    if [ ! -s "$NOTIFY_PORT_FILE" ] || [ ! -s "$NOTIFY_HTTP_PORT_FILE" ]; then
         fail "fake ntfy server did not start"
     fi
     NOTIFY_PORT="$(cat "$NOTIFY_PORT_FILE")"
+    NOTIFY_HTTP_PORT="$(cat "$NOTIFY_HTTP_PORT_FILE")"
     NOTIFY_HOST="https://127.0.0.1:${NOTIFY_PORT}"
+    NOTIFY_HTTP_HOST="http://127.0.0.1:${NOTIFY_HTTP_PORT}"
 }
 
 notify_run() {
@@ -63,6 +68,21 @@ test_notification_payload() {
     assert_eq "$(printf '%s' "$call" | jq -r '.headers.tags')" "tag1,tag2"
     assert_eq "$(printf '%s' "$call" | jq -r '.headers.authorization')" "Bearer abc"
     assert_eq "$(printf '%s' "$call" | jq -r '.body')" "$(printf 'hello\nworld')"
+}
+
+test_http_notification() {
+    start_ntfy_server
+    local configs out call
+    configs="$(jq -cn --arg host "$NOTIFY_HTTP_HOST" '[{id:"local",host:$host,topic:"http_topic",authHeader:"Bearer abc"}]')"
+
+    out="$(notify_run "$(printf 'Title\n\ntags\nhttp body')" "$configs" 2>&1)"
+    assert_contains "$out" "ok"
+
+    call="$(jq -c . "$NOTIFY_REQUEST_LOG")"
+    assert_eq "$(printf '%s' "$call" | jq -r '.method')" "POST"
+    assert_eq "$(printf '%s' "$call" | jq -r '.url')" "/http_topic"
+    assert_eq "$(printf '%s' "$call" | jq -r '.headers.authorization')" "Bearer abc"
+    assert_eq "$(printf '%s' "$call" | jq -r '.body')" "http body"
 }
 
 test_defaults() {
@@ -159,6 +179,7 @@ test_all_fail() {
 }
 
 run_test "notify: payload, headers, auth" test_notification_payload
+run_test "notify: plain HTTP endpoint" test_http_notification
 run_test "notify: priority/tag/message defaults" test_defaults
 run_test "notify: HTTP error falls back" test_http_error_fallback
 run_test "notify: HTTP error on all endpoints" test_http_error_all_fail
