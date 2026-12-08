@@ -1,8 +1,10 @@
+const http = require('http')
 const https = require('https')
 
 async function postData(url, data, headers = {}) {
     return new Promise((resolve, reject) => {
-        const req = https.request(url, {
+        const client = new URL(url).protocol === 'http:' ? http : https
+        const req = client.request(url, {
             method: 'POST',
             headers: { 'Content-Length': Buffer.byteLength(data), ...headers }
         }, (res) => {
