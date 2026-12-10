@@ -1,7 +1,7 @@
 # Docker CLI is copied from the official image instead of piping get.docker.com
 # into a shell. The CLI is a static binary and honours DOCKER_HOST, so modules
 # that talk to a Docker socket work the same way.
-FROM docker:29-cli@sha256:f65e9c50deb9606383e317aabf6ea5336a5e81721ff038de7ec988b998a6336c AS docker-cli
+FROM docker:29-cli@sha256:960ff7847fdf81be967b26b92fb38d89a2c887452d9c4e235e82b39737183967 AS docker-cli
 
 FROM node:lts-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 
