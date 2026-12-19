@@ -3,7 +3,7 @@
 # that talk to a Docker socket work the same way.
 FROM docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 AS docker-cli
 
-FROM node:lts-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b
+FROM node:lts-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 
 # systemd provides /usr/bin/journalctl, used by the ssh_logins module (srv0
 # mounts the host journal). The previous get.docker.com install pulled it in
