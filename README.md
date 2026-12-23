@@ -1,5 +1,7 @@
 # Logtfy
 
+> **Deprecated/archived:** This project is no longer maintained. For a maintained open-source alternative, see [Vector](https://vector.dev/), which supports Kubernetes, systemd journal, and Docker log sources with per-event notifications.
+
 Simple log monitoring service that uses [ntfy](https://ntfy.sh) for alerts.
 
 ## Details
